@@ -1,5 +1,6 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react'
 import { AnticHost, TAU, clamp, prefersReducedMotion, useAnticCanvas, useEnabled, type AnticProps, type Frame } from '../../core'
+import { useCanvasColors } from '../../core/canvas-colors'
 import { makeRope, stepRope, type Rope } from './rope'
 
 export interface NavbarStringLightsProps extends AnticProps {
@@ -36,7 +37,7 @@ const STEP = 1 / 120
 export function NavbarStringLights({
   children,
   colors = COLORS,
-  wire = '#5c6b63',
+  wire: wireColor = '#5c6b63',
   sag = 24,
   swag = 150,
   bulb = 1,
@@ -60,6 +61,7 @@ export function NavbarStringLights({
   }).current
 
   const draw = ({ ctx, canvas, w, h, dt, t, pointer, reduced }: Frame) => {
+    const wire = palette.current[colors.length]
     const span = w - (SIDE + INSET) * 2
     ctx.clearRect(0, 0, w, h)
     if (span < 40) return false
@@ -155,7 +157,7 @@ export function NavbarStringLights({
             ? 0.5
             : 1) *
         (1 - off)
-      const color = colors[((i - 1) / 2) % colors.length]
+      const color = palette.current[((i - 1) / 2) % colors.length]
       const near = Math.hypot(x[i] - px, y[i] + BULB * z - py) < 12 * z ? 1.16 : 1
 
       ctx.save()
@@ -184,7 +186,10 @@ export function NavbarStringLights({
     return live
   }
 
-  const { ref, wake } = useAnticCanvas(draw, enabled)
+  const canvas = useAnticCanvas(draw, enabled)
+  const strandColors = useMemo(() => [...colors, wireColor], [colors, wireColor])
+  const palette = useCanvasColors(canvas, strandColors, enabled)
+  const { ref, wake } = canvas
 
   // Canvases are click-through, so listen on the window and hit-test the bulbs.
   useEffect(() => {

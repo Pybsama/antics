@@ -1,5 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { AnticHost, clamp, rand, useAnticCanvas, useEnabled, type AnticProps, type Frame } from '../../core'
+import { useCanvasColors } from '../../core/canvas-colors'
 
 export interface StreakFlameGrowProps extends AnticProps {
   /** Shown next to the flame, for example the day count. */
@@ -43,7 +44,7 @@ export function StreakFlameGrow({
   full = 30,
   milestone = 7,
   size = 190,
-  colors = COLORS,
+  colors: flameColors = COLORS,
   flicker = 1,
   className,
   style,
@@ -66,6 +67,7 @@ export function StreakFlameGrow({
   }
 
   const draw = ({ ctx, w, h, dt, t: time, pointer, reduced }: Frame) => {
+    const colors = palette.current
     ctx.clearRect(0, 0, w, h)
     const t = reduced ? 0.6 : time * flicker
     const cx = w / 2
@@ -152,7 +154,9 @@ export function StreakFlameGrow({
     ctx.fill()
   }
 
-  const { ref, wake } = useAnticCanvas(draw, enabled)
+  const canvas = useAnticCanvas(draw, enabled)
+  const palette = useCanvasColors(canvas, flameColors, enabled)
+  const { ref, wake } = canvas
   useEffect(() => {
     if (days > s.seen) {
       const big = milestone > 0 && Math.floor(days / milestone) > Math.floor(s.seen / milestone)
